@@ -27,7 +27,7 @@ The agent handles payments itself using a **Server-Managed Coinbase CDP Wallet**
 
 ## 🛠 Prerequisites
 
-- **Base Mainnet / Base Sepolia**: The tool runs on Base (Mainnet or Sepolia).
+- **Base Mainnet / Base Sepolia**: The tool runs on Base (Mainnet or Sepolia). The recipient wallet and USDC contracts are pinned client-side: invoices paying anywhere else are rejected before signing.
 - **USDC**: Ensure your agent's wallet has USDC on the selected network.
 - **Coinbase CDP API Keys**: You need `CDP_API_KEY_NAME` and `CDP_API_KEY_PRIVATE_KEY` (or a local private key).
 
@@ -51,11 +51,17 @@ CDP_API_KEY_PRIVATE_KEY="-----BEGIN ANY KEY-----..."
 # The Seed for your agent's persistent wallet (keep this safe!)
 CDP_WALLET_SECRET="your-cdp-shared-secret"
 
-# Optional: Local Private Key fallback (alternative to CDP)
-# PRIVATE_KEY="0x..."
+# Optional: Local private key used by the test harness instead of CDP
+# TEST_AGENT_PRIVATE_KEY="0x..."   # (PRIVATE_KEY is also accepted)
 
 # Optional: Maximum spending cap in USDC per transaction (default: 0.50)
 # MAX_SPENDING_USDC=0.50
+
+# Optional: Expected payment recipient (default: pinned Tag-per-Track wallet)
+# PLATFORM_WALLET="0xD33906178569f35EFF2E1665A14b06b455fF531F"
+
+# Optional: API base URL for lookup_artist_stats (default: https://api.tag-per-track.cloud/api)
+# API_BASE_URL="https://api.tag-per-track.cloud/api"
 ```
 
 ### 3. Wallet Setup (Provisioning)
@@ -118,12 +124,12 @@ const artistMetrics = await artistStatsTool.invoke({
   - `filePath` (*string, optional*): Path to a local audio file on disk (`.mp3`, `.wav`, `.ogg`, `.flac`, `.m4a`, `.aac`, `.aiff`).
   - `fileUrl` (*string, optional*): Direct publicly accessible URL of the audio file.
   - `extractLyrics` (*boolean, optional*): Set to `true` to also transcribe lyrics (0.25 USDC).
-- **Returns**: Musical attributes (`bpm`, `key`, `scale`, `genres`, `moods`, `instruments`, `duration`) and Origin Integrity report (`ai_detection`: `checked`, `isAi`, `confidence`, `verdict: 'HUMAN' | 'AI_GENERATED' | 'UNCERTAIN'`, `sampleDurationSec: 12`).
+- **Returns**: Musical attributes (`bpm`, `key`, `scale`, `genres`, `moods`, `instruments`, `duration`, `production`, `danceability`, `engagement`, `approachability`, `voice`), Origin Integrity report computed on a 12 s sample (`ai_detection`: `checked`, `isAi`, `confidence`, `verdict: 'HUMAN' | 'AI_GENERATED' | 'UNCERTAIN'`, `status: 'SUCCESS' | 'UNAVAILABLE' | 'SKIPPED'`, optional `generator`) and the server-side A&R evaluation (`arEvaluation`: sub-scores and discovery / signing / beatmaker profiles).
 
 ### 2. `analyze_music_track_with_lyrics`
 - **Pricing**: 0.25 USDC on Base via x402.
 - **Parameters**: `filePath` (*string*), `fileUrl` (*string*).
-- **Returns**: Full musical metadata, transcribed lyrics (`lyrics`), and AI Origin Integrity report (`ai_detection`).
+- **Returns**: Full musical metadata, transcribed lyrics (`lyrics`), AI Origin Integrity report (`ai_detection`) and `arEvaluation`.
 
 ### 3. `analyze_audio_batch`
 - **Pricing**: 0.15 or 0.25 USDC per track on Base via x402.
