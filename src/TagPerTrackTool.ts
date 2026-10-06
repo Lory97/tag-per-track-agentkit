@@ -45,7 +45,7 @@ export interface AudioAnalysisResult {
 export interface SpotifyArtistMetrics {
     id: string;
     followers: number;
-    popularity: number;
+    popularity: number | null;
     monthlyListeners?: number;
     genres: string[];
     url: string;
