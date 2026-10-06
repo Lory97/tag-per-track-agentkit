@@ -129,7 +129,7 @@ const artistMetrics = await artistStatsTool.invoke({
 ### 2. `analyze_music_track_with_lyrics`
 - **Pricing**: 0.25 USDC on Base via x402.
 - **Parameters**: `filePath` (*string*), `fileUrl` (*string*).
-- **Returns**: Full musical metadata, transcribed lyrics (`lyrics`), AI Origin Integrity report (`ai_detection`) and `arEvaluation`.
+- **Returns**: Full musical metadata, transcribed lyrics (`lyrics`) with `lyricsInfo` (detected `language`, `reliability`: `high` / `approximate` / `none`), AI Origin Integrity report (`ai_detection`) and `arEvaluation`.
 
 ### 3. `analyze_audio_batch`
 - **Pricing**: 0.15 or 0.25 USDC per track on Base via x402.
@@ -145,7 +145,7 @@ const artistMetrics = await artistStatsTool.invoke({
 - **Parameters**:
   - `artist_name` (*string, required*): Stage name of the artist (e.g., `"Daft Punk"`).
   - `social_links` (*string[], optional*): Social links for context.
-- **Returns**: Spotify monthly listeners, followers, popularity score (0-100), genres, and Spotify URL.
+- **Returns**: Spotify monthly listeners, followers, popularity score (0-100, `null` when unknown), genres, and Spotify URL.
 
 ## ⚡ How it Works (The x402 Flow)
 
