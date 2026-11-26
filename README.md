@@ -129,7 +129,7 @@ const artistMetrics = await artistStatsTool.invoke({
 ### 2. `analyze_music_track_with_lyrics`
 - **Pricing**: 0.25 USDC on Base via x402.
 - **Parameters**: `filePath` (*string*), `fileUrl` (*string*).
-- **Returns**: Full musical metadata, transcribed lyrics (`lyrics`) with `lyricsInfo` (detected `language`, `reliability`: `high` / `approximate` / `none`), AI Origin Integrity report (`ai_detection`) and `arEvaluation`.
+- **Returns**: Full musical metadata, transcribed lyrics (`lyrics`) with `lyricsInfo` (detected `language`, `reliability`: `high` / `approximate` / `none`), structured `lyricsAnalysis` (local metrics: word count, vocabulary richness, repetition ratio, hook candidates, WPM; semantic analysis: themes, polarity, emotions, explicit content, narrative perspective, summary, language mix), AI Origin Integrity report (`ai_detection`) and `arEvaluation`.
 
 ### 3. `analyze_audio_batch`
 - **Pricing**: 0.15 or 0.25 USDC per track on Base via x402.

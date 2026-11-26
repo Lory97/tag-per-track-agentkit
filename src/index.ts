@@ -4,3 +4,4 @@
  */
 
 export * from './TagPerTrackTool';
+export * from './lyrics-analysis.contract';

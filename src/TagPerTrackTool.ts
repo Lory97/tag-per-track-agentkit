@@ -6,6 +6,9 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { DynamicStructuredTool } from "@langchain/core/tools";
 import { z } from "zod";
+import type { LyricsAnalysis } from './lyrics-analysis.contract';
+
+export * from './lyrics-analysis.contract';
 const execFileAsync = promisify(execFile);
 
 export interface AudioInput {
@@ -28,6 +31,12 @@ export interface AiDetectionResult {
     status?: string;
 }
 
+export interface LyricsInfo {
+    language: string | null;
+    reliability: 'high' | 'approximate' | 'none';
+    avgLogprob: number | null;
+}
+
 export interface AudioAnalysisResult {
     bpm?: number;
     key?: string;
@@ -37,6 +46,8 @@ export interface AudioAnalysisResult {
     moods?: Array<Prediction> | string[];
     instruments?: Array<Prediction> | string[];
     lyrics?: string;
+    lyricsInfo?: LyricsInfo;
+    lyricsAnalysis?: LyricsAnalysis;
     aiDetection?: AiDetectionResult;
     ai_detection?: AiDetectionResult;
     [key: string]: any;
@@ -686,7 +697,7 @@ export const createTagPerTrackTool = (
     return new DynamicStructuredTool({
         name: "analyze_music_track",
         description:
-            "Analyzes a music track or audio file to extract musical metadata (BPM, genre, mood, key, instruments, duration), AI music detection verdict (HUMAN vs AI_GENERATED Suno/Udio neural vocoders with confidence index in 'ai_detection'), and optionally vocal lyrics. " +
+            "Analyzes a music track or audio file to extract musical metadata (BPM, genre, mood, key, instruments, duration), AI music detection verdict (HUMAN vs AI_GENERATED Suno/Udio neural vocoders with confidence index in 'ai_detection'), and optionally vocal lyrics with structured 'lyricsAnalysis' (themes, polarity, emotions, explicit content, hooks, vocabulary richness, summary). " +
             "Supports local audio files via 'filePath' (read in binary and uploaded) or remote URLs via 'fileUrl'. " +
             "Note: This tool automatically executes a micro-payment (0.15 USDC for standard analysis, or 0.25 USDC when extractLyrics is enabled) via the x402 protocol on Base " +
             "using the agent's wallet signature.",
@@ -700,7 +711,7 @@ export const createTagPerTrackTool = (
                 .describe("The direct publicly accessible URL (HTTP/HTTPS or IPFS) of the audio file to analyze."),
             extractLyrics: z.boolean()
                 .optional()
-                .describe("Optional: Set to true to transcribe and extract song lyrics in addition to metadata. Costs 0.25 USDC instead of 0.15 USDC."),
+                .describe("Optional: Set to true to transcribe song lyrics and return structured 'lyricsAnalysis' (themes, polarity, emotions, explicit content, hooks, vocabulary richness, summary) in addition to metadata. Costs 0.25 USDC instead of 0.15 USDC."),
         }),
 
         func: async ({ filePath, fileUrl, extractLyrics }) => {
@@ -736,7 +747,7 @@ export const createTagPerTrackWithLyricsTool = (
     return new DynamicStructuredTool({
         name: "analyze_music_track_with_lyrics",
         description:
-            "Analyzes an audio track or music file to extract complete musical metadata (BPM, genre, mood, key, instruments, duration) AND transcribe full vocal lyrics using AI. " +
+            "Analyzes an audio track or music file to extract complete musical metadata (BPM, genre, mood, key, instruments, duration), transcribe full vocal lyrics using AI, AND return structured 'lyricsAnalysis' (themes, polarity, emotions, explicit content, hooks, vocabulary richness, summary). " +
             "Supports local audio files via 'filePath' (read in binary and uploaded) or remote URLs via 'fileUrl'. " +
             "Note: This tool automatically executes a micro-payment of 0.25 USDC via the x402 protocol on Base " +
             "using the agent's wallet signature.",

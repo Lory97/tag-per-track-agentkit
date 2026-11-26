@@ -15,8 +15,12 @@ import {
     MAX_LOCAL_FILE_SIZE,
     COMPRESSION_SIZE_THRESHOLD,
     DEFAULT_MAX_SPENDING_USDC,
+    PINNED_PLATFORM_WALLET,
     AgentWallet,
-} from './TagPerTrackTool';
+    AudioAnalysisResult,
+    LyricsAnalysis,
+    LYRICS_ANALYSIS_VERSION,
+} from './index';
 
 async function runTests() {
     console.log("--------------------------------------------------");
@@ -101,9 +105,17 @@ async function runTests() {
     assert.strictEqual(tool.name, "analyze_music_track");
     assert.ok(tool.description.includes("filePath"));
     assert.ok(tool.description.includes("0.15 USDC"));
+    assert.ok(tool.description.includes("lyricsAnalysis"));
 
     assert.strictEqual(lyricsTool.name, "analyze_music_track_with_lyrics");
     assert.ok(lyricsTool.description.includes("0.25 USDC"));
+    assert.ok(lyricsTool.description.includes("lyricsAnalysis"));
+    for (const term of ["themes", "polarity", "emotions", "explicit content", "hooks", "vocabulary richness", "summary"]) {
+        assert.ok(
+            lyricsTool.description.includes(term),
+            `analyze_music_track_with_lyrics description should mention "${term}"`
+        );
+    }
 
     assert.strictEqual(batchTool.name, "analyze_audio_batch");
     assert.ok(batchTool.description.includes("parallel"));
@@ -159,6 +171,106 @@ async function runTests() {
         }
     }
     console.log("   ✅ Local file validation and binary preparation passed");
+
+    // 14. Test lyricsAnalysis & lyricsInfo passthrough via mocked x402 flow (offline)
+    console.log("14. Testing analyze_music_track_with_lyrics lyricsAnalysis passthrough...");
+    const sampleLyricsAnalysis: LyricsAnalysis = {
+        version: LYRICS_ANALYSIS_VERSION,
+        status: "SUCCESS",
+        skipReason: null,
+        summaryLanguage: "fr",
+        metrics: {
+            wordCount: 58,
+            uniqueWordCount: 29,
+            vocabularyRichness: 50,
+            repetitionRatio: 62,
+            hookCandidates: [
+                { text: "Mwen ka sonjé'w tou lé swa", count: 4 },
+                { text: "An pa ka oubliyé'w", count: 3 },
+            ],
+            wordsPerMinute: 18,
+            language: "french",
+        },
+        semantic: {
+            themes: ["love", "nostalgia", "home"],
+            polarity: { score: 0.35, label: "positive" },
+            emotions: ["nostalgia", "hope", "desire"],
+            explicitContent: { isExplicit: false, level: "none" },
+            narrativePerspective: "first_person",
+            summary: "Chanson romantique mêlant français et créole guadeloupéen sur l'attachement au pays et le manque d'un être cher.",
+            languageMix: ["gcf", "fr"],
+        },
+    };
+    const samplePayload: AudioAnalysisResult = {
+        bpm: 102,
+        key: "A",
+        scale: "minor",
+        lyrics: "Mwen ka sonjé'w tou lé swa...",
+        lyricsInfo: { language: "french", reliability: "high", avgLogprob: -0.22 },
+        lyricsAnalysis: sampleLyricsAnalysis,
+    };
+
+    let signCount = 0;
+    const signingWallet: AgentWallet = {
+        address: "0x1111111111111111111111111111111111111111",
+        signTypedData: async () => {
+            signCount += 1;
+            return "0x" + "ab".repeat(65);
+        },
+    };
+
+    const originalFetch = globalThis.fetch;
+    const seenUrls: string[] = [];
+    let callCount = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        callCount += 1;
+        seenUrls.push(String(input));
+        if (callCount === 1) {
+            const paymentRequirements = {
+                x402Version: 2,
+                accepts: [
+                    {
+                        network: "eip155:8453",
+                        asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                        payTo: PINNED_PLATFORM_WALLET,
+                        amount: "250000",
+                    },
+                ],
+            };
+            const header = Buffer.from(JSON.stringify(paymentRequirements), "utf-8").toString("base64");
+            return new Response(JSON.stringify({ paymentRequirements }), {
+                status: 402,
+                headers: { "Content-Type": "application/json", "PAYMENT-REQUIRED": header },
+            });
+        }
+        const headers = new Headers(init?.headers);
+        assert.ok(headers.get("PAYMENT-SIGNATURE"), "Second request must include PAYMENT-SIGNATURE");
+        return new Response(JSON.stringify({ status: "success", data: samplePayload }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+        });
+    }) as typeof fetch;
+
+    try {
+        const offlineLyricsTool = createTagPerTrackWithLyricsTool(signingWallet, {
+            apiUrl: "http://127.0.0.1:9/api/analyze",
+        });
+        const rawJson = await offlineLyricsTool.invoke({
+            fileUrl: "https://example.com/demo-track.mp3",
+        });
+        const parsed = JSON.parse(rawJson) as AudioAnalysisResult;
+        assert.strictEqual(signCount, 1);
+        assert.deepStrictEqual(seenUrls, [
+            "http://127.0.0.1:9/api/analyze-with-lyrics",
+            "http://127.0.0.1:9/api/analyze-with-lyrics",
+        ]);
+        assert.deepStrictEqual(parsed.lyricsAnalysis, sampleLyricsAnalysis);
+        assert.deepStrictEqual(parsed.lyricsInfo, samplePayload.lyricsInfo);
+        assert.strictEqual(parsed.lyrics, samplePayload.lyrics);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+    console.log("   ✅ lyricsAnalysis & lyricsInfo passthrough verified");
 
     console.log("--------------------------------------------------");
     console.log("🎉 All unit tests passed successfully!");
