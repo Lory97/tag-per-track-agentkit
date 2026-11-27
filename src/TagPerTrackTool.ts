@@ -6,7 +6,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { DynamicStructuredTool } from "@langchain/core/tools";
 import { z } from "zod";
-import type { LyricsAnalysis } from './lyrics-analysis.contract';
+import type { LyricsAnalysis, LyricsInfo } from './lyrics-analysis.contract';
 
 export * from './lyrics-analysis.contract';
 const execFileAsync = promisify(execFile);
@@ -29,12 +29,6 @@ export interface AiDetectionResult {
     confidence: number;
     verdict: 'HUMAN' | 'AI_GENERATED' | 'UNCERTAIN';
     status?: string;
-}
-
-export interface LyricsInfo {
-    language: string | null;
-    reliability: 'high' | 'approximate' | 'none';
-    avgLogprob: number | null;
 }
 
 export interface AudioAnalysisResult {

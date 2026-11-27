@@ -206,7 +206,13 @@ async function runTests() {
         key: "A",
         scale: "minor",
         lyrics: "Mwen ka sonjé'w tou lé swa...",
-        lyricsInfo: { language: "french", reliability: "high", avgLogprob: -0.22 },
+        lyricsInfo: {
+            language: "gcf",
+            reliability: "approximate",
+            avgLogprob: null,
+            provider: "gemini-multimodal",
+            fallbackUsed: false,
+        },
         lyricsAnalysis: sampleLyricsAnalysis,
     };
 
