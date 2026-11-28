@@ -8,9 +8,13 @@ import { DynamicStructuredTool } from "@langchain/core/tools";
 import { z } from "zod";
 import type { LyricsAnalysis, LyricsInfo } from './lyrics-analysis.contract';
 import type { ArNarrativeRecommendations } from './ar-recommendation.contract';
+import type { TrackStructure } from './track-structure.contract';
 
 export * from './lyrics-analysis.contract';
 export * from './ar-recommendation.contract';
+export * from './track-structure.contract';
+export * from './batch-summary.contract';
+export * from './track-action.contract';
 const execFileAsync = promisify(execFile);
 
 export interface AudioInput {
@@ -44,6 +48,7 @@ export interface AudioAnalysisResult {
     lyrics?: string;
     lyricsInfo?: LyricsInfo;
     lyricsAnalysis?: LyricsAnalysis;
+    trackStructure?: TrackStructure;
     aiDetection?: AiDetectionResult;
     ai_detection?: AiDetectionResult;
     arEvaluation?: {
