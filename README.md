@@ -124,7 +124,7 @@ const artistMetrics = await artistStatsTool.invoke({
   - `filePath` (*string, optional*): Path to a local audio file on disk (`.mp3`, `.wav`, `.ogg`, `.flac`, `.m4a`, `.aac`, `.aiff`).
   - `fileUrl` (*string, optional*): Direct publicly accessible URL of the audio file.
   - `extractLyrics` (*boolean, optional*): Set to `true` to also transcribe lyrics (0.25 USDC).
-- **Returns**: Musical attributes (`bpm`, `key`, `scale`, `genres`, `moods`, `instruments`, `duration`, `production`, `danceability`, `engagement`, `approachability`, `voice`), Origin Integrity report computed on a 12 s sample (`ai_detection`: `checked`, `isAi`, `confidence`, `verdict: 'HUMAN' | 'AI_GENERATED' | 'UNCERTAIN'`, `status: 'SUCCESS' | 'UNAVAILABLE' | 'SKIPPED'`, optional `generator`) and the server-side A&R evaluation (`arEvaluation`: sub-scores and discovery / signing / beatmaker profiles).
+- **Returns**: Musical attributes (`bpm`, `key`, `scale`, `genres`, `moods`, `instruments`, `duration`, `production`, `danceability`, `engagement`, `approachability`, `voice`), Origin Integrity report computed on a 12 s sample (`ai_detection`: `checked`, `isAi`, `confidence`, `verdict: 'HUMAN' | 'AI_GENERATED' | 'UNCERTAIN'`, `status: 'SUCCESS' | 'UNAVAILABLE' | 'SKIPPED'`, optional `generator`) and the server-side A&R evaluation (`arEvaluation`: sub-scores and discovery / signing / artist profiles).
 
 ### 2. `analyze_music_track_with_lyrics`
 - **Pricing**: 0.25 USDC on Base via x402.
